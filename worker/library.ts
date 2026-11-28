@@ -21,7 +21,7 @@ import { slopRoute } from "./slop";
 import { candidateFile } from "./slop-generation";
 import { currentCopyCorrect, currentCopyViews, gamesInPlay, retireCopy, reviveCopy, statsOf, sweepRetired } from "./in-play";
 import { ideaRoute, ideasOf, ownIdea, proposeIdeas } from "./real-ideas";
-import { describeReal, undescribedReals } from "./real-description";
+import { describeReal, undescribedReals, readDescription } from "./real-description";
 import type { VisualDescription } from "../shared/real-description";
 import { approvalObservation, dispatchPipeline } from "./pipeline-queue";
 import { validProfile } from "../shared/pipeline";
@@ -83,6 +83,13 @@ function parseSlot(value: string | null): unknown {
   try { return value ? JSON.parse(value) : null; } catch { return null; }
 }
 const parseJson = (value: string | null): unknown => { try { return value ? JSON.parse(value) : null; } catch { return null; } };
+function describedReal(row: Row): boolean {
+  if (row.origin !== "REAL") return true;
+  try { readDescription(parseJson(row.visual_description)); return true; } catch { return false; }
+}
+function requireRealDescription(row: Row) {
+  if (!describedReal(row)) throw new HttpError(409, "Generate the full-original visual description before approving or publishing this REAL");
+}
 interface Extra { approved_count?: number; stats?: { views: number; correct: number }; in_play?: number;
   ideas?: Awaited<ReturnType<typeof ideasOf>> extends Map<string, infer T> ? T : never }
 function view(row: Row, extra: Extra = {}, detail = false) {
@@ -91,7 +98,7 @@ function view(row: Row, extra: Extra = {}, detail = false) {
     id: row.id, gallery_id: row.gallery_id, origin: row.origin, status: row.status, trashed_from: row.trashed_from,
     // REAL: source description (Commons, corrected by the owner); a SLOP has its prompt and model and no description (2026-11-20).
     ...(row.origin === "REAL" ? { title: row.title, description: row.description, source_url: row.source_url,
-      has_visual_description: !!row.visual_description, approved_count: extra.approved_count ?? 0, generated_count: row.slop_generated_count ?? 0,
+      has_visual_description: describedReal(row), approved_count: extra.approved_count ?? 0, generated_count: row.slop_generated_count ?? 0,
       ...(detail ? { visual_description: parseJson(row.visual_description) as VisualDescription | null } : {}),
       source_checked_at: row.source_checked_at, source_missing_at: row.source_missing_at,
       author: row.author, license_name: row.license_name, license_url: row.license_url,
@@ -290,9 +297,11 @@ export async function transition(env: Env, row: Row, action: string, data: Recor
       throw new HttpError(409, "No derivatives (ND) license: the game copy is a modified version");
     if (row.origin === "REAL" && data.rights_confirmed !== true && row.rights_confirmed !== 1)
       throw new HttpError(409, "Confirm you have checked the photo’s rights and license");
+    requireRealDescription(row);
     const observation = await approvalObservation(env, row);
     const [result] = await env.DB.batch([env.DB.prepare(`UPDATE images SET status='approved',approved_at=?,rights_confirmed=CASE WHEN origin='REAL' THEN 1 ELSE rights_confirmed END,
-      revision=revision+1,updated_at=? WHERE id=? AND status='new' AND revision=? AND copy_key IS NOT NULL`).bind(stamp, stamp, row.id, row.revision), ...observation]);
+      revision=revision+1,updated_at=? WHERE id=? AND status='new' AND revision=? AND copy_key IS NOT NULL
+        AND (origin<>'REAL' OR visual_description=?)`).bind(stamp, stamp, row.id, row.revision, row.visual_description), ...observation]);
     if (!result.meta.changes) throw new HttpError(409, "Image changed: reload");
     if (observation.length) await dispatchPipeline(env);
   } else if (action === "publish") {
@@ -300,6 +309,7 @@ export async function transition(env: Env, row: Row, action: string, data: Recor
     if (row.status !== "approved" || !row.copy_key) throw new HttpError(409, "Only approved images can be published");
     if (!cropOf(row)) throw new HttpError(409, "Recreate the game copy in 4:5 before publishing");
     if (row.origin === "REAL" && isNoDerivatives(row.license_name, row.license_url)) throw new HttpError(409, "No derivatives (ND) license: excluded from the game");
+    requireRealDescription(row);
     if (!env.QUARANTINE || !env.IMAGES) throw new HttpError(503, "Storage not configured");
     const file = await env.QUARANTINE.get(row.copy_key);
     if (!file) throw new HttpError(409, "Missing game copy");

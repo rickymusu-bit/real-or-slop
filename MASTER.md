@@ -1,6 +1,6 @@
 # Mappa del progetto
 
-Versione 42.1.0, aggiornata il 2026-11-28T13:36:02Z. Percorsi relativi alla radice del repository; le versioni precedenti sono nella
+Versione 42.2.0, aggiornata il 2026-11-28T18:00:05Z. Percorsi relativi alla radice del repository; le versioni precedenti sono nella
 cronologia git.
 
 Questa mappa dice dove si trova ogni cosa e a che punto è il progetto: quali file sono in uso, quali specifiche sono vigenti, come si
@@ -9,7 +9,11 @@ in `CHANGELOG.md`.
 
 ## Stato
 
-- **Ramo 1.72.0:** conteggi delle approvate visibili solo nella selezione REAL del wizard SLOP, rimossi dalla galleria.
+- **Ramo 1.72.1:** REAL prive di descrizione visiva bloccate in approvazione singola, collettiva e nel wizard REAL;
+  pubblicazione delle vecchie approvate soggetta allo stesso requisito. Controllo server e indicazioni UI, test API e browser.
+  `worker/library.ts`, `src/library.ts`, `src/real-wizard.ts`; schema e specifiche aggiornati. Nessuna migrazione o chiamata reale ai modelli.
+
+- **Integrata in main la 1.72.0 (PR #193):** conteggi delle approvate visibili solo nella selezione REAL del wizard SLOP, rimossi dalla galleria.
   Miniature senza titoli Commons, ordinamento per data di acquisizione e approvate in entrambe le direzioni, con selezioni
   e campi non salvati conservati. Profili sorgente in sola lettura; rimossi comandi legacy di riscrittura e salvataggio manuale.
   `src/pipeline.ts`, `src/pipeline.css`, `src/library.ts`, metadato data nell’API `worker/pipeline.ts`, test browser desktop/mobile.
@@ -167,13 +171,13 @@ nome.
 
 | Area | Specifica | Versione |
 |---|---|---|
-| Libreria, stati, chiamate a pagamento, modelli, contesto dei modelli, controllo delle fonti, dati | `docs/libreria-immagini.md` | 11.3.0 |
+| Libreria, stati, chiamate a pagamento, modelli, contesto dei modelli, controllo delle fonti, dati | `docs/libreria-immagini.md` | 11.4.0 |
 | Contenuti delle SLOP, marchio, metadati, trasparenza | `docs/contenuti-e-trasparenza.md` | 1.4.2 |
 | Copie di gioco, formati, inquadratura, misure e trattamento delle SLOP | `docs/copie-di-gioco.md` | 13.2.0 |
-| Dashboard, anteprima a pressione prolungata, wizard REAL | `docs/dashboard-admin-wizard-real.md` | 6.9.0 |
+| Dashboard, anteprima a pressione prolungata, wizard REAL | `docs/dashboard-admin-wizard-real.md` | 6.10.0 |
 | Protocollo SLOP adottato, parametri, valutazione e correzioni; stato del wizard | `docs/generazione-slop.md` | 20.1.0 |
 | Vincoli fotografici specifici della galleria Nintendo | `docs/regole-galleria-console-nintendo.md` | 2.0.0 |
-| Foto e gallerie | `docs/database-immagini.md` | 11.4.0 |
+| Foto e gallerie | `docs/database-immagini.md` | 11.5.0 |
 | Partita a livelli e classifica | `docs/gioco-a-livelli.md` | 4.0.0 |
 | Statistiche e Impostazioni | `docs/statistiche-impostazioni.md` | 4.12.0 |
 | Privacy e note legali | `docs/privacy-note-legali.md` | 1.4.0 |
@@ -244,7 +248,7 @@ Nomi stabili, senza versione (`AGENTS.md`, regola 3); nel repository ci sono sol
 immagini `editorial.ts` (brief e valutazioni), `image-label.ts` (titolo REAL o ID SLOP), `image-dimensions.ts`, `image-format.ts`, `image-geometry.ts`, precaricamento `preloading.ts`, `html.ts`.
 
 **Test** (`tests/`): unitari `*.test.ts` (`npm test`); regressione browser della coda REAL `real_descriptions_browser.integration.py`; preservazione dei dati nella rimozione degli indici `remove-real-indexes-migration.test.ts`; ritiro delle soglie con cronologia e trattamento conservati `retire-real-measures-migration.test.ts`; d'integrazione `*.integration.py`, eseguiti da `scripts/integration.py` con il
-modello finto `fake_openai.py` (che simula anche l'API di Commons per il controllo delle fonti) e gli aiuti `catalog.py`, `game_copy.py`, `long_press.py`, `local_db.py` (sole fixture nello SQLite di D1 isolato); `cloudflare-workers.mjs` sostituisce in Node
+modello finto `fake_openai.py` (che simula anche l'API di Commons per il controllo delle fonti) e gli aiuti `catalog.py`, `game_copy.py`, `long_press.py`, `local_db.py` (sole fixture nello SQLite di D1 isolato), `description_fixture.py` (descrizioni già preparate per i cataloghi di test); `cloudflare-workers.mjs` sostituisce in Node
 il modulo `cloudflare:workers` per i test unitari.
 
 **Dati.** D1 con le migrazioni in `migrations/`:

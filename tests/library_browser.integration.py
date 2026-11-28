@@ -9,6 +9,7 @@ from pathlib import Path
 from PIL import Image
 from playwright.sync_api import expect, sync_playwright
 from catalog import make_gallery, open_gallery
+from description_fixture import describe_fixture
 from game_copy import game_copy
 
 base = os.environ['ROS_TEST_BASE']
@@ -78,11 +79,16 @@ with sync_playwright() as p:
         page.locator('#library-search').fill('')
         # The detail of a REAL has no analysis and no editorial description: only its source description (2026-11-20).
         for picture_file in (picture(f'{name}-rivoli.jpg', (180, 40, 30), (320, 200)), picture(f'{name}-spare.jpg', (30, 160, 40), (200, 320))):
-            add(page, picture_file, 'REAL')
+            item = add(page, picture_file, 'REAL')
+            if 'spare' in picture_file['name']: describe_fixture(item['id'])
+            else: rivoli_id = item['id']
         page.locator('[data-view=new]').click()
         page.get_by_role('button', name=f'Open {name}-rivoli').click()
         expect(page.locator('#library-detail [data-editorial], #library-analyze, #library-description-analysis, .library-analysis, [data-ideas], .library-ideas')).to_have_count(0)
         expect(page.locator('#library-detail label', has=page.locator('[data-field=description]'))).to_contain_text('Source description')
+        expect(page.locator('#library-detail [data-action=approve]')).to_be_disabled()
+        expect(page.locator('#library-detail')).to_contain_text('Generate the visual description above before approval.')
+        describe_fixture(rivoli_id)
         page.locator('.library-detail-close button').click()
         page.locator('[data-view=library]').click()
         expect(page.locator('#library-analysis')).to_have_count(0)

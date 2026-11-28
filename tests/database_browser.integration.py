@@ -1,6 +1,7 @@
 """Database section in the browser, desktop and mobile: filters, cards, press-and-hold preview, detail without tags and
 statistics, edit of a published photo, crop, regeneration of a SLOP, trash, «Distribuzione» tab. Seeds rows in the local D1."""
 from local_db import sql
+from description_fixture import describe_fixture
 import io
 import json
 import re
@@ -37,6 +38,7 @@ def seed(prefix, origin, title, number, publish, prompt='', description=''):
     source = png(number, (60, 40))
     item = call(f'{API}/upload?' + urllib.parse.urlencode({'gallery_id': gallery_id, 'origin': origin, 'title': f'{prefix}-{title}', 'prompt': prompt, 'description': description}), raw=source, mime='image/png')
     item = call(f'{API}/{item["id"]}/copy', raw=webp(source), mime='image/webp')
+    if origin == 'REAL': describe_fixture(item['id'])
     item = call(f'{API}/{item["id"]}/approve', {'rights_confirmed': True})
     if publish: item = call(f'{API}/{item["id"]}/publish', {})
     if origin == 'SLOP': wait_observed(API, token, gallery_id, [item['id']])

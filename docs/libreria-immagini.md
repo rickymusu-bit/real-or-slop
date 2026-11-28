@@ -1,6 +1,6 @@
-# Libreria delle immagini — specifica 11.3.0
+# Libreria delle immagini — specifica 11.4.0
 
-Stato: implementata nel ramo 1.72.0, da rilasciare. Aggiornata: 2026-11-28T13:36:02Z.
+Stato: implementata nel ramo 1.72.1, da rilasciare. Aggiornata: 2026-11-28T18:00:05Z.
 
 Decisione dell’owner del 2026-11-25: tutta l’interfaccia amministrativa è in inglese, incluse gallerie, wizard REAL, pipeline SLOP, assi, parametri, conferme, errori, statistiche, impostazioni e schema della pipeline. I nuovi testi dei modelli sono in inglese; le scritte visibili nelle foto si trascrivono nella lingua originale. Titoli, descrizioni delle fonti, regole personalizzate e dati storici conservano la lingua salvata. Il sito pubblico resta in italiano.
 
@@ -80,9 +80,12 @@ alla copia per estrarre le foto; i crediti REAL e il prompt SLOP vengono letti n
 
 `nuova` → `approvata` → `pubblicata`, più `cestino` (che ricorda lo stato di provenienza).
 
-- **Approvare** (solo una nuova): copia di gioco in 4:5 e, per una REAL, la conferma di aver verificato
-  diritti e licenza. Una REAL con licenza senza opere derivate (ND) è esclusa: il server rifiuta approvazione e pubblicazione.
-- **Pubblicare** (solo un'approvata): la copia passa nel bucket del gioco ed entra nelle partite nuove.
+- **Approvare** (solo una nuova): copia di gioco in 4:5 e, per una REAL, descrizione visiva valida dell’originale intero
+  e conferma di aver verificato diritti e licenza (decisione del 2026-11-28). Il testo Commons non basta: assi e indicazioni
+  devono essere completi. Il server rifiuta il passaggio con 409 senza modificare lo stato; vale per richieste singole,
+  selezioni in gruppo e wizard REAL. La scrittura condizionata verifica anche che la descrizione non cambi durante l’approvazione. Una REAL con licenza senza opere derivate (ND) è esclusa: il server rifiuta approvazione e pubblicazione.
+- **Pubblicare** (solo un'approvata): anche le REAL approvate in passato devono avere la descrizione visiva;
+  non si avviano chiamate a pagamento implicite. La copia passa nel bucket del gioco ed entra nelle partite nuove.
 - **Modificare.** Nuove e approvate si modificano direttamente, con salvataggio immediato; un'approvata resta approvata. Una pubblicata si modifica solo dopo «Modifica», che la ritira subito dal gioco (torna approvata); va poi
   ripubblicata. Le partite in corso continuano con la copia con cui sono iniziate.
 - **Ritirare** una pubblicata: torna approvata. La copia lascia il bucket del gioco subito, oppure quando finisce l'ultima partita in
@@ -288,3 +291,6 @@ migrazione 0080 conserva i tentativi precedenti, anche se il lavoro temporaneo �
 Un’osservazione valida viene riusata. Dettaglio, selezione, wizard e API condividono il comportamento; pubblicare una foto già
 osservata non aggiunge chiamate. Gli adeguamenti del pregresso sono a cura dell’agente tramite API, senza pulsanti temporanei.
 L’API admin espone `has_slop_observation`, mai il profilo privato al gioco.
+
+Le miniature e l’anteprima della galleria usano `GET /api/admin/library/:id/file`: copia di gioco quando presente,
+altrimenti originale. Il requisito della descrizione non cambia questa scelta né i file esistenti.

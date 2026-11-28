@@ -5,7 +5,7 @@ digraph pipeline {
  legend [shape=plaintext,label="Blue = model call · White = free work · Yellow = your decision\nPaid phases show their maximum. Approval includes observation.\nCalls with uncertain outcomes are never retried automatically."];
  subgraph cluster_prepare {
   label="1. PREPARE THE GALLERY"; color="#cbd5e1"; style=rounded; fontsize=18;
-  real [label="Import REAL photos into a gallery\nKeep originals and source credits"];
+  real [label="Import REAL photos into a gallery\nKeep originals and source credits\nREAL approval requires a full-original description\nCommons text alone is not sufficient"];
   describe [label="Describe missing REAL photos\n1 confirmed call per photo · full original\nSaves English description + parameters",fillcolor="#dbeafe"];
   settings [label="Read prepared REAL parameters · free\nReview rules and variation chances\nNo legacy parameter rewrite controls"];
   real -> describe -> settings;

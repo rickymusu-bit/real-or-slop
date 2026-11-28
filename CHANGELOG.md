@@ -1,7 +1,15 @@
 # Registro delle versioni
 
-Aggiornato: 2026-11-28T13:36:02Z. Una voce per versione dell'app, dalla più recente; le versioni dei documenti sono in `MASTER.md`.
+Aggiornato: 2026-11-28T18:00:05Z. Una voce per versione dell'app, dalla più recente; le versioni dei documenti sono in `MASTER.md`.
 I documenti citati nelle voci precedenti al riordino del 2026-11-14 sono nella cronologia git.
+
+## 1.72.1 — 2026-11-28T18:00:05Z
+
+- Approvazione delle REAL consentita solo con descrizione visiva valida dell’originale intero, anche in gruppo e nel wizard.
+  Il testo Commons non basta; controllo server e scrittura condizionata. Anche le vecchie approvate sono controllate prima di pubblicarle.
+- Approve disattivato nel dettaglio se manca la descrizione; il wizard indica le mancanti e riporta alla preparazione esistente.
+  Nessuna chiamata a pagamento implicita. Test API/browser, schema e specifiche aggiornati; nessuna migrazione.
+- Confermato: miniature della galleria con copia di gioco, originale solo quando manca la copia.
 
 ## 1.72.0 — 2026-11-28T13:36:02Z
 

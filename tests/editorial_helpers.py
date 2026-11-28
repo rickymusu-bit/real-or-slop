@@ -61,7 +61,10 @@ def real(prefix='editorial', gallery=None):
     # Match the production browser's WebP upload.
     req=urllib.request.Request(LIBRARY+'/'+item['id']+'/copy',data=game_copy(out.getvalue()),method='POST',headers={'Authorization':'Bearer '+TOKEN,'Content-Type':'image/webp'})
     with urllib.request.urlopen(req) as r:item=json.loads(r.read())
-    code,item=call('/'+item['id']+'/approve',{'rights_confirmed':True},library=True);assert code==200,item
+    # Deliberate pre-1.72.1 legacy fixture: approved before descriptions became mandatory.
+    # Description/pipeline suites must still exercise preparation of historical missing data.
+    sql("UPDATE images SET status='approved',rights_confirmed=1,approved_at=created_at WHERE id='"+item['id']+"'")
+    code,item=call('/'+item['id'],library=True);assert code==200,item
     return item
 
 def make_gallery(title, description='Fotografie documentarie della piazza.'):
