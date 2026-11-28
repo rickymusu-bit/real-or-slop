@@ -1,6 +1,6 @@
-# Generazione SLOP — specifica 20.1.0
+# Generazione SLOP — specifica 20.1.1
 
-Aggiornata: 2026-11-28T13:36:02Z. Stato: implementata nel ramo 1.72.0, da rilasciare.
+Aggiornata: 2026-11-28T18:18:39Z. Stato: implementata nel ramo 1.72.1, da rilasciare.
 
 ![Schema completo della pipeline](assets/pipeline-slop.svg)
 
@@ -28,6 +28,13 @@ Le migrazioni 0073 e 0074 aggiungono profili e scene privati su `images`, impost
 Ogni lavorazione ha un Workflow e uno stato persistente. Le fasi manuali richiedono conferma; l’approvazione include l’osservazione automatica mancante. Il Workflow non ritenta
 passi a pagamento. La coda acquisisce al massimo tre operazioni contemporanee; le preparazioni delle REAL di una stessa galleria (descrizione e parametri, anche in riscrittura) una alla volta, decisione dell'owner del 2026-11-26, perché ognuna legga il dizionario scritto dalla precedente. Le operazioni in attesa di una galleria non bloccano le altre gallerie né le altre fasi. Le richieste ancora in attesa si possono annullare gratuitamente;
 quelle già inviate terminano senza avviare altre fasi. Dopo quindici minuti una richiesta acquisita senza esito passa all'attenzione dell'owner, senza reinvio automatico.
+
+### Apertura del wizard
+
+Dal 2026-11-28 l’apertura della generazione mostra subito «Loading SLOP generation…» con indicatore di attesa
+accessibile (`role=status`), fino alla ricezione dei dati e alla preparazione iniziale delle misure locali. Il messaggio
+non scompare tra il caricamento dei metadati della galleria e quello della pipeline; quando i quattro passi sono pronti
+viene sostituito dal wizard. Il caricamento è gratuito e non invia richieste ai modelli.
 
 ### Progresso e blocco della pagina
 

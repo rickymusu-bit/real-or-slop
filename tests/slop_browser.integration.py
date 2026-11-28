@@ -15,8 +15,17 @@ with sync_playwright() as p:
             else:dialog.accept()
         page.on('dialog',answer)
         try:
+            # Delay the first pipeline response: the page must keep visible feedback after gallery metadata loads.
+            pending_pipeline=[]
+            pipeline_url=BASE+'/api/admin/pipeline/'+gallery
+            page.route(pipeline_url,lambda route:pending_pipeline.append(route),times=1)
             control([{'delay':4} for _ in range(2)]+[{'delay':1.2} for _ in range(8)]);page.goto(BASE+'/admin/gallerie/'+gallery+'/slop');root=page.locator('.pipeline')
+            expect(page.locator('[data-gallery-pipeline] [role=status]')).to_have_text('Loading SLOP generation…')
+            page.screenshot(path=str(folder/(name+'-loading.png')),full_page=True)
+            assert len(pending_pipeline)==1
+            pending_pipeline[0].continue_()
             expect(root.get_by_role('heading',name='1. Prepare the gallery')).to_be_visible()
+            expect(page.locator('[data-gallery-pipeline] .admin-loading')).to_have_count(0)
             expect(root.locator('[data-action=index]')).to_have_count(0)
             expect(root.locator('[data-action=refresh-parameters], [data-action=profile]')).to_have_count(0)
             expect(root.locator('[data-panel=parameters] input, [data-panel=parameters] textarea, [data-panel=parameters] select')).to_have_count(0)
