@@ -1,6 +1,7 @@
 """Library through the API on a local Worker with real D1 and R2: add, game copy and crop, ND licences refused, edit,
 approve without tags, publish, play, withdraw, trash (also of a published photo), delete for good with every row and file, bulk actions."""
 from local_db import sql
+from description_fixture import describe_fixture
 import http.cookiejar
 import time
 import hashlib
@@ -111,6 +112,21 @@ sql(f"UPDATE images SET license_name='' WHERE id='{real['id']}'")
 status, real, _ = call(f'{API}/{real["id"]}')
 # Approve: a REAL needs the rights confirmation; a later edit keeps it approved (owner decision of 2026-11-11).
 status, result, _ = call(f'{API}/{real["id"]}/approve', {}); assert status == 409 and 'rights' in result['error'], result
+# Commons text does not satisfy the private visual-description prerequisite.
+for missing in ('NULL', "''", "'{}'", "'not json'"):
+    sql(f"UPDATE images SET visual_description={missing} WHERE id='{real['id']}'")
+    status, result, _ = call(f'{API}/{real["id"]}/approve', {'rights_confirmed': True})
+    assert status == 409 and 'visual description' in result['error'], result
+    assert call(f'{API}/{real["id"]}')[1]['status'] == 'new'
+    bulk = call(f'{API}/bulk', {'action': 'set-approved', 'ids': [real['id']], 'rights_confirmed': True})[1]
+    assert bulk['done'] == 0 and 'visual description' in bulk['failed'][0]['error'], bulk
+assert sql(f"SELECT COUNT(*) AS n FROM paid_calls WHERE image_id='{real['id']}'")[0]['n'] == 0
+# A legacy approved REAL also cannot be newly published without its description.
+sql(f"UPDATE images SET status='approved' WHERE id='{real['id']}'")
+status, result, _ = call(f'{API}/{real["id"]}/publish', {})
+assert status == 409 and 'visual description' in result['error'], result
+sql(f"UPDATE images SET status='new',visual_description=NULL WHERE id='{real['id']}'")
+describe_fixture(real['id'])
 status, real, _ = call(f'{API}/{real["id"]}/approve', {'rights_confirmed': True}); assert real['status'] == 'approved', real
 status, real, _ = patch(real, {'description': 'Fotografia scattata durante il maggio francese.'}); assert real['status'] == 'approved', real
 # A SLOP image: no rights checkbox, but the copy is required; no tags (owner decision of 2026-11-20).
@@ -213,6 +229,9 @@ publish = {'action': 'set-published', 'ids': [live['id']]}
 denied = call(f'{API}/bulk', publish)[1]
 assert denied['done'] == 0 and 'rights' in denied['failed'][0]['error'], denied
 assert call(f'{API}/{live["id"]}')[1]['status'] == 'new'
+denied = call(f'{API}/bulk', {**publish, 'rights_confirmed': True})[1]
+assert denied['done'] == 0 and 'visual description' in denied['failed'][0]['error'], denied
+describe_fixture(live['id'])
 assert call(f'{API}/bulk', {**publish, 'rights_confirmed': True})[1] == {'done': 1, 'failed': []}
 assert call(f'{API}/{live["id"]}')[1]['status'] == 'published'
 assert call(f'{API}/bulk', publish)[1] == {'done': 1, 'failed': []}

@@ -1,6 +1,7 @@
 """Database section through the API: text, gallery and origin filters (no tags since 2026-11-20), statistics on the current copy, edit of a published photo
 during a game (the game keeps its copy), regeneration of a SLOP (confirmed, statistics reset, new analysis), distribution."""
 from local_db import sql
+from description_fixture import describe_fixture
 import http.cookiejar
 import io
 import json
@@ -54,6 +55,7 @@ def add(origin, title, seed, prompt=''):
     status, item = call(f'{API}/upload?' + urllib.parse.urlencode({'gallery_id': gallery_id, 'origin': origin, 'title': title, 'prompt': prompt}), raw=source, mime='image/png')
     assert status == 201, item
     status, item = call(f'{API}/{item["id"]}/copy', raw=webp(source), mime='image/webp'); assert status == 201, item
+    if origin == 'REAL': describe_fixture(item['id'])
     status, item = call(f'{API}/{item["id"]}/approve', {'rights_confirmed': True}); assert item['status'] == 'approved', item
     return item
 def listing(**params):

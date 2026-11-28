@@ -1,6 +1,6 @@
-# Foto e gallerie — specifica 11.4.0
+# Foto e gallerie — specifica 11.5.0
 
-Stato: implementata nel ramo 1.72.0, da rilasciare. Aggiornata: 2026-11-28T13:36:02Z.
+Stato: implementata nel ramo 1.72.1, da rilasciare. Aggiornata: 2026-11-28T18:00:05Z.
 
 Decisione dell’owner del 2026-11-25: tutta l’interfaccia amministrativa è in inglese, incluse gallerie, wizard REAL, pipeline SLOP, assi, parametri, conferme, errori, statistiche, impostazioni e schema della pipeline. I nuovi testi dei modelli sono in inglese; le scritte visibili nelle foto si trascrivono nella lingua originale. Titoli, descrizioni delle fonti, regole personalizzate e dati storici conservano la lingua salvata. Il sito pubblico resta in italiano.
 
@@ -140,3 +140,11 @@ Nuove, scartate e cestinate sono escluse; ripristino e cancellazione aggiornano 
 il solo riferimento privato `slop_source_id` alle nuove accettazioni, nullo eliminando la REAL senza eliminare la SLOP.
 Le approvate senza attribuzione sono indicate separatamente nel wizard; nessun recupero storico per supposizione.
 I contatori anonimi delle generazioni 0078/0079 restano compatibili nelle API ma non sono mostrati nelle miniature.
+
+## Descrizione richiesta per approvare le REAL (2026-11-28)
+
+L’approvazione singola o collettiva richiede una descrizione visiva valida dell’originale intero, oltre a copia 4:5 e diritti.
+Il testo Commons non la sostituisce. Nel dettaglio Approve è disattivato finché manca, con indicazione del comando di
+descrizione già presente. Il server applica il requisito anche alle selezioni e alla pubblicazione di vecchie approvate;
+gli errori parziali restano visibili. L’approvazione REAL non avvia automaticamente modelli a pagamento.
+Le miniature caricano la copia di gioco se presente; altrimenti mostrano l’originale tramite la stessa rotta privata `/file`.

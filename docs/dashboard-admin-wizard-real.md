@@ -1,6 +1,6 @@
-# Dashboard e wizard REAL — specifica 6.9.0
+# Dashboard e wizard REAL — specifica 6.10.0
 
-Stato: implementata nel ramo 1.63.0, da rilasciare. Aggiornata: 2026-11-26T09:07:50Z.
+Stato: implementata nel ramo 1.72.1, da rilasciare. Aggiornata: 2026-11-28T18:00:05Z.
 
 Decisione dell’owner del 2026-11-25: tutta l’interfaccia amministrativa è in inglese, incluse gallerie, wizard REAL, pipeline SLOP, assi, parametri, conferme, errori, statistiche, impostazioni e schema della pipeline. I nuovi testi dei modelli sono in inglese; le scritte visibili nelle foto si trascrivono nella lingua originale. Titoli, descrizioni delle fonti, regole personalizzate e dati storici conservano la lingua salvata. Il sito pubblico resta in italiano.
 
@@ -98,7 +98,9 @@ ritaglio (specifica `copie-di-gioco`, sezione 3); «Prepara la copia di gioco» 
 **4. Riepilogo e pubblicazione.** Ogni foto con la copia servita dal gioco e il marchio «RS» sovrapposto, con titolo, autore e
 licenza come nei crediti dei risultati.
 L'owner dichiara di aver verificato autenticità, provenienza e condizioni della licenza; poi le immagini si approvano e si pubblicano una
-alla volta. Dopo un errore quelle già pubblicate non si ripetono; gli errori restano indicati.
+alla volta. Dal 2026-11-28 ogni REAL deve avere una descrizione visiva valida: il riepilogo segnala le mancanti e
+il tentativo di pubblicazione riporta al passo Descrizione, senza avviare modelli. Anche il server blocca approvazione e
+pubblicazione; il testo della fonte non soddisfa il requisito. Dopo un errore quelle già pubblicate non si ripetono; gli errori restano indicati.
 
 ## 5. Limiti
 

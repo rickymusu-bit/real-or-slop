@@ -17,7 +17,7 @@ type Stage = 1 | 2 | 3 | 4;
 interface Image {
   id: string; gallery_id: string; origin: "REAL" | "SLOP"; status: "new" | "approved" | "published" | "trash";
   revision: number; title: string; description: string;
-  visual_description?: VisualDescription | null;
+  visual_description?: VisualDescription | null; has_visual_description: boolean;
   source_url: string; author: string; license_name: string; license_url: string;
   width: number; height: number; file: string;
   copy: { width: number; height: number; bytes: number; crop: Crop | null } | null;
@@ -184,6 +184,7 @@ export async function mountRealWizard(root: HTMLElement, galleryId: string, paid
       '<div class="game-media-surface rw-final-image"><img data-game-media src="' + escape(i.file) +
       '" alt="' + escape(i.title) + '"></div>' +
       '<p class="rw-final-credits">' + escape(i.title) + (i.author ? " · " + escape(i.author) : "") + (i.license_name ? " · " + escape(i.license_name) : "") + '</p>' +
+      (!i.has_visual_description ? '<p class="hint">Visual description required before approval. Return to Description to prepare it.</p>' : '') +
       '<small>' + escape(i.copy ? "WebP · " + i.copy.width + " × " + i.copy.height : "Copy not ready") + '</small></article>';
     }).join("") + "</div>" +
     '<div class="rw-confirm"><label><input type="checkbox" id="rw-rights"> I have checked the authenticity, source and usage rights of ' +
@@ -290,6 +291,9 @@ export async function mountRealWizard(root: HTMLElement, galleryId: string, paid
     const incomplete = staged().filter(i => !i.copy);
     if (incomplete.length) { stage = 3; notice = "Prepare WebP copies for: " +
       incomplete.map(i => short(i.title, 45)).join("; "); render(); return; }
+    if (staged().some(i => !i.has_visual_description)) {
+      stage = 2; notice = "Generate the missing visual descriptions before approval and publication."; render(); return;
+    }
     const rights = root.querySelector<HTMLInputElement>("#rw-rights");
     if (!rights?.checked) { notice = "Confirm that you have checked authenticity, provenance and rights."; render(); return; }
     const failures: string[] = []; let done = 0;

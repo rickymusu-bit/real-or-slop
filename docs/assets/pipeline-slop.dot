@@ -2,10 +2,10 @@ digraph pipeline {
  graph [rankdir=TB,bgcolor="#f8fafc",pad="0.3",nodesep="0.3",ranksep="0.35",fontname="DejaVu Sans",fontsize=22,label="How a SLOP photo is made",labelloc=t,compound=true];
  node [shape=box,style="rounded,filled",fillcolor=white,color="#94a3b8",fontname="DejaVu Sans",fontsize=15,margin="0.18,0.12"];
  edge [color="#64748b",fontname="DejaVu Sans",fontsize=12];
- legend [shape=plaintext,label="Blue = model call · White = free work · Yellow = your decision\nPaid phases show their maximum. Approval includes observation.\nCalls with uncertain outcomes are never retried automatically."];
+ legend [shape=plaintext,label="Blue = model call · White = free work · Yellow = your decision\nOpening the wizard shows a loading message until data is ready.\nPaid phases show their maximum. Approval includes observation.\nCalls with uncertain outcomes are never retried automatically."];
  subgraph cluster_prepare {
   label="1. PREPARE THE GALLERY"; color="#cbd5e1"; style=rounded; fontsize=18;
-  real [label="Import REAL photos into a gallery\nKeep originals and source credits"];
+  real [label="Import REAL photos into a gallery\nKeep originals and source credits\nREAL approval requires a full-original description\nCommons text alone is not sufficient"];
   describe [label="Describe missing REAL photos\n1 confirmed call per photo · full original\nSaves English description + parameters",fillcolor="#dbeafe"];
   settings [label="Read prepared REAL parameters · free\nReview rules and variation chances\nNo legacy parameter rewrite controls"];
   real -> describe -> settings;

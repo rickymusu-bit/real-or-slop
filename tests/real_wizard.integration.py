@@ -340,8 +340,14 @@ with sync_playwright() as p:
         expect(frame).to_have_attribute('aria-valuetext', crop_position)
         editor.locator('[data-crop=cancel]').click()
         page.screenshot(path=str(folder / (name + '-step3-crop.png')), full_page=True)
-        page.get_by_role('button', name='Back: description').click()
+        # Missing descriptions block publication even when copies are ready; return to preparation.
+        page.get_by_role('button', name='Next: summary').click()
+        expect(page.locator('.rw-final')).to_contain_text(['', 'Visual description required before approval.'])
+        page.get_by_role('button', name='Confirm and publish').click()
+        expect(page.locator('.rw-message')).to_contain_text('Generate the missing visual descriptions')
         expect(page.locator('.rw-editor')).to_have_count(2)
+        page.locator('[data-rw-image="%s"] [data-rw=describe]' % second['id']).click()
+        expect(page.locator('[data-rw-image="%s"] [data-visual-description]' % second['id'])).to_have_count(1)
         page.get_by_role('button', name='Next: framing').click()
         # Step 4: the summary.
         page.get_by_role('button', name='Next: summary').click()

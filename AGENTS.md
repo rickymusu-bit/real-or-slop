@@ -1,6 +1,6 @@
 # Istruzioni per gli agenti
 
-Versione 40.1.0, aggiornata il 2026-11-28T13:36:02Z. Percorsi relativi alla radice del repository; le versioni precedenti sono nella
+Versione 40.2.0, aggiornata il 2026-11-28T18:00:05Z. Percorsi relativi alla radice del repository; le versioni precedenti sono nella
 cronologia git.
 Valgono per Codex e per Claude Code (`CLAUDE.md` importa questo file).
 
@@ -34,6 +34,9 @@ comportamento di ogni area, `CHANGELOG.md` per la storia delle versioni.
   Le altre sezioni sono Statistiche e Impostazioni. Nella galleria la selezione offre approvazione, pubblicazione, cestino,
   cambio galleria; le vecchie proposte SLOP non compaiono più sulle REAL. La generazione passa dalla pipeline della galleria. La barra lascia visibile la griglia.
 - **Admin in inglese** (2026-11-25). Tutta l’interfaccia amministrativa, gallerie e pipeline incluse, usa l’inglese: etichette, assi, parametri, conferme, errori e nuovi testi dei modelli. Trascrizioni fotografiche nella lingua originale. Non tradurre automaticamente contenuti dell’owner o dati storici. Il sito pubblico resta in italiano. Le proposte obsolete sono rimosse dal dettaglio delle REAL e il vecchio wizard browser non è più presente; API e dati precedenti restano compatibili per il recupero.
+- **Approvazione REAL con descrizione** (2026-11-28). Una REAL deve avere una descrizione visiva valida dell’originale intero prima
+  dell’approvazione, singola o in gruppo, anche nel wizard REAL. Il testo Commons non la sostituisce. Anche la pubblicazione
+  delle vecchie approvate controlla il requisito. Nessuna descrizione a pagamento parte implicitamente dall’approvazione.
 - **Descrizioni REAL sul server** (2026-11-26). Import REAL, galleria e dettaglio inviano la selezione confermata alla preparazione persistente della pipeline. Tutti i lavori vengono registrati insieme prima dell’avvio, con una chiamata per originale per descrizione e profilo; il browser osserva lo stato e legge i risultati. Scheda in secondo piano, ricaricamento e chiusura della pagina non interrompono la coda. Non ritentare esiti incerti né richiedere nuove chiamate per riprendere l’osservazione. La rotta sincrona precedente resta compatibile, protetta dai claim concorrenti. Le preparazioni di una stessa galleria si eseguono in serie (2026-11-26), perché ognuna riusi il dizionario delle categorie scritto dalle precedenti; la riscrittura dei parametri di tutte le REAL resta un’API legacy confermata che conserva le descrizioni. Dal 2026-11-28
   il wizard non presenta comandi di riscrittura collettiva o modifica manuale dei parametri REAL già preparati: li mostra in sola lettura.
 - **Progresso bloccante delle chiamate a pagamento** (2026-11-26). Preparazione dei parametri REAL, scene, immagini, valutazioni e correzioni mostrano una finestra modale dall’invio confermato fino all’esito dei Workflow, con avanzamento. Il resto della pagina è inerte e Esc non chiude la finestra. Dentro resta disponibile l’annullamento gratuito delle richieste in coda, dopo il loro accodamento; le chiamate già inviate terminano. Tornare alla pagina riprende solo l’osservazione dei lavori attivi, senza invii o spese nuovi. Errori/esiti incerti restano segnalati senza retry. Scheda nascosta e chiusura del browser non fermano il server.

@@ -167,7 +167,7 @@ export async function mountPipeline(root: HTMLElement, gallery: string) {
   const sourceParameters = (p: Profile) => `<dl>${PARAMETER_KEYS.map(key => `<dt>${PARAMETERS[key]}</dt><dd>${escape(p.parameters[key].value)} · ${escape(p.parameters[key].category)}</dd>`).join("")}</dl>
     <ul>${p.peculiarities.map(x => `<li>${escape(x.description)} · ${escape(x.policy)}</li>`).join("")}</ul>`;
   const render = () => {
-    if (!state) { root.innerHTML = `<p role="status">${escape(notice || "Loading…")}</p>`; return; }
+    if (!state) { root.innerHTML = `<p class="admin-loading" role="status">${escape(notice || "Loading SLOP generation…")}</p>`; return; }
     const activeSources = new Set(state.jobs.map(j => j.source_id));
     const pending = state.sources.filter(s => (!s.profile || !s.described) && !activeSources.has(s.id));
     const prepared = state.sources.filter(s => s.profile && s.described && !activeSources.has(s.id) && selected.has(s.id));
@@ -345,6 +345,7 @@ export async function mountPipeline(root: HTMLElement, gallery: string) {
     const previous = notice;
     await act(async () => { const result = await prepareCopies(pending); notice = [previous, result].filter(Boolean).join(" "); });
   };
+  render();
   await refresh(); await resumeWork();
   const timer=window.setInterval(()=>{if(!root.isConnected){clearInterval(timer);return;}if(!busy && state?.jobs.some(j=>["queued","dispatching","working","accepting"].includes(j.state)) && !(root.contains(document.activeElement) && (document.activeElement instanceof HTMLTextAreaElement || document.activeElement instanceof HTMLSelectElement || document.activeElement instanceof HTMLInputElement && document.activeElement.type!=="checkbox")))void refresh().then(resumeWork).catch(e=>{notice=String(e);});},3000);
   return {refresh: async () => { await refresh(); await resumeWork(); }};
