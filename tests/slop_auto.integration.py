@@ -1,6 +1,7 @@
 """The SLOP wizard API (owner decisions of 2026-11-22): gallery membership, a free corrected extraction, the REAL a wizard can add with
 their proposals, proposals written by the owner, the first confirmation from the chosen proposals (several from one REAL), premise and
 prompt corrected before the second confirmation, references until each process ends and proposals used when their SLOP is accepted."""
+from description_fixture import describe_fixture
 import base64
 from concurrent.futures import ThreadPoolExecutor
 import time
@@ -43,6 +44,7 @@ try:
     photos.extend([two['id'],unavailable['id'],outside['id']])
     # Without its original in the quarantine a REAL cannot be drawn.
     sql(f"UPDATE images SET original_key='missing-unavailable-original' WHERE id='{unavailable['id']}'")
+    describe_fixture(two['id'])  # Published REAL fixtures must satisfy the current prerequisite.
     code,two=call('/'+two['id']+'/publish',{},library=True); assert code==200,two
     two=assign_gallery(two,gallery['id']); assert two['status']=='published'
     for size in (0,1.5,11):assert call('auto/preview',{'gallery_id':gallery['id'],'size':size})[0]==400
