@@ -1,6 +1,6 @@
 # Istruzioni per gli agenti
 
-Versione 40.2.0, aggiornata il 2026-11-28T18:00:05Z. Percorsi relativi alla radice del repository; le versioni precedenti sono nella
+Versione 40.3.0, aggiornata il 2026-11-30T14:30:35Z. Percorsi relativi alla radice del repository; le versioni precedenti sono nella
 cronologia git.
 Valgono per Codex e per Claude Code (`CLAUDE.md` importa questo file).
 
@@ -118,6 +118,27 @@ comportamento di ogni area, `CHANGELOG.md` per la storia delle versioni.
 - **Niente didascalie**, né nel gioco né nella dashboard (decisione del 2026-11-13).
 - **Privacy:** solo il cookie tecnico, partite cancellate dopo 12 mesi, testi legali verificati da un legale: ogni modifica a Privacy o
   Termini va fatta verificare di nuovo (specifica `privacy-note-legali`).
+
+## Progettazione delle interfacce e dei contenuti
+
+Applicare questi criteri alla progettazione, all'implementazione e alla revisione delle interfacce, così come alla redazione di
+issue, specifiche funzionali e documenti progettuali.
+
+- Progettare dal punto di vista dell'utente finale. Privilegiare semplicità, immediatezza, leggibilità e facilità d'uso. Mostrare
+  solo le informazioni pertinenti all'attività in corso, con un linguaggio naturale, sintetico e adatto al pubblico.
+- Evitare avvisi non necessari, precisazioni ridondanti, introduzioni superflue e spiegazioni di elementi autoesplicativi. Non
+  aggiungere testo o componenti grafici per riempire lo spazio.
+- Conservare specifiche funzionali, tecniche, editoriali e progettuali, metadati interni, dettagli implementativi, procedure di
+  elaborazione e note metodologiche nella documentazione, nei metadati o negli strumenti di amministrazione. Portare in
+  interfaccia soltanto le informazioni che hanno un'utilità pratica per chi la usa. Nella dashboard mantenere i dettagli tecnici
+  utili per amministrare il servizio. Nei risultati del gioco rispettare i contenuti previsti, compresi attribuzioni, prompt e
+  modello.
+- Applicare la divulgazione progressiva. Rendere disponibili su richiesta le informazioni secondarie utili. Evitare sezioni,
+  finestre, tooltip e impostazioni avanzate per informazioni prive di utilità.
+- Mantenere accessibili le informazioni necessarie per obblighi normativi, attribuzioni, sicurezza, accessibilità e decisioni
+  consapevoli. Verificare anche l'uso da dispositivi mobili, riducendo ingombro e scorrimento superflui.
+- Prima di concludere un'implementazione o una revisione, verificare ogni elemento visibile e rimuovere ciò che non aiuta a
+  capire, orientarsi o raggiungere un obiettivo. Trattare le informazioni superflue come un difetto di progettazione.
 
 ## Regole di lavoro
 
