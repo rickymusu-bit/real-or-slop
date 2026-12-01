@@ -33,6 +33,7 @@ interface Snapshot { operation: "profile" | "plan" | "generate" | "evaluate" | "
 interface Job { id: string; gallery_id: string; source_id: string | null; state: string; snapshot: string; proposal: string | null;
   evaluation: string | null; candidate_key: string | null; previous_key: string | null; image_id: string | null;
   format: string | null; request: string | null; error: string; updated_at: string }
+const referenceOriginal = (sourceId: string | null) => sourceId ? `/api/admin/library/${encodeURIComponent(sourceId)}/original` : null;
 const settingsOf = (s: string | null) => ({ ...DEFAULTS, ...parse<Partial<PipelineSettings>>(s, {}), environment: "auto" as const });
 const sourceList = (env: Env, gallery: string) => env.DB.prepare("SELECT * FROM images WHERE gallery_id=? AND origin='REAL' AND status<>'trash' ORDER BY created_at,id")
   .bind(gallery).all<Source>();
@@ -230,8 +231,9 @@ export async function pipelineRoute(request: Request, env: Env): Promise<Respons
       .all<{ id: string; state: string; error: string }>()).results });
   }
   if (request.method === "GET" && !target) {
-    const accepted = (await env.DB.prepare("SELECT * FROM images WHERE gallery_id=? AND origin='SLOP' AND status='new' AND pipeline_scene IS NOT NULL ORDER BY created_at DESC").bind(galleryId).all<Row>()).results;
-    const images = await viewsOf(env, accepted);
+    const accepted = (await env.DB.prepare("SELECT * FROM images WHERE gallery_id=? AND origin='SLOP' AND status='new' AND pipeline_scene IS NOT NULL ORDER BY created_at DESC")
+      .bind(galleryId).all<Row & {slop_source_id: string | null}>()).results;
+    const images = (await viewsOf(env, accepted)).map((image, index) => ({ ...image, reference_original: referenceOriginal(accepted[index].slop_source_id) }));
     await recoverPipeline(env);
     const sources = (await sourceList(env, galleryId)).results;
     const jobs = (await env.DB.prepare("SELECT * FROM pipeline_jobs WHERE gallery_id=? ORDER BY created_at,id").bind(galleryId).all<Job>()).results;
@@ -250,7 +252,13 @@ export async function pipelineRoute(request: Request, env: Env): Promise<Respons
     return json({ stats, images, unattributed_approved: unattributed?.n ?? 0, settings: settingsOf(gallery.pipeline_settings || null), paid_calls: !!env.OPENAI_API_KEY,
       sources: sources.map(s => ({ id: s.id, title: s.title, created_at: s.created_at, approved_count: approved.get(s.id) ?? 0, generated_count: s.slop_generated_count, revision: s.revision, described: !!s.visual_description, profile: profiles.get(s.id) ?? null, metrics: parse(s.copy_metrics, null), copy: s.copy_key ? {sha256:s.copy_sha256} : null, width: s.width, height: s.height })),
       // The frozen snapshot can hold several descriptions: the page only needs the operation and the drawn controls.
-      jobs: jobs.map(j => { const snapshot = parse<Snapshot | null>(j.snapshot, null); return { ...j, snapshot: snapshot && { operation: snapshot.operation, variation: snapshot.variation }, format: parse(j.format,null), proposal: parse(j.proposal, null), evaluation: parse(j.evaluation, null), file: j.candidate_key ? `/api/admin/pipeline/${galleryId}/${j.id}/file?v=${encodeURIComponent(j.updated_at)}` : null }; }) });
+      jobs: jobs.map(j => {
+        const snapshot = parse<Snapshot | null>(j.snapshot, null);
+        return { ...j, snapshot: snapshot && { operation: snapshot.operation, variation: snapshot.variation }, format: parse(j.format, null),
+          proposal: parse(j.proposal, null), evaluation: parse(j.evaluation, null),
+          file: j.candidate_key ? `/api/admin/pipeline/${galleryId}/${j.id}/file?v=${encodeURIComponent(j.updated_at)}` : null,
+          reference_original: j.candidate_key ? referenceOriginal(j.source_id) : null };
+      }) });
   }
   if (request.method !== "POST") throw new HttpError(405, "Method not allowed");
   const data = await body(request, 2_000_000);

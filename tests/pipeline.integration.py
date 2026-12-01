@@ -46,6 +46,9 @@ assert call(job['id']+'/generate',paid_request(max_calls=1,proposal=stale))[0]==
 generation=paid_request(max_calls=1,proposal=job['proposal'])
 assert call(job['id']+'/generate',generation)[0]==200
 state=wait(lambda s:s['jobs'][0]['state']=='candidate');job=state['jobs'][0]
+reference='/api/admin/library/'+source['id']+'/original'
+assert job['reference_original']==reference
+assert call('/'+source['id']+'/original',library=True,auth=False)[0]==401
 assert len(control())==3
 assert state['sources'][0]['generated_count']==1 and state['sources'][0]['approved_count']==0
 assert call('/'+source['id'],library=True)[1]['generated_count']==1
@@ -73,6 +76,7 @@ accepted_response=call(job['id']+'/accept',paid_request());assert accepted_respo
 assert 'target_metrics' in accepted_response[1]['generation']['slot']
 state=call('')[1];assert not state['jobs'] and len(state['images'])==1
 assert state['images'][0]['status']=='new' and state['images'][0]['copy'] is None
+assert state['images'][0]['reference_original']==reference
 assert len(control())==5
 assert state['sources'][0]['approved_count']==0
 assert sql(f"SELECT slop_source_id FROM images WHERE id='{state['images'][0]['id']}'")[0]['slop_source_id']==source['id']

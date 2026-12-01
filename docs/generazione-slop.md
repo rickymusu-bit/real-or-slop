@@ -1,6 +1,6 @@
-# Generazione SLOP — specifica 20.1.1
+# Generazione SLOP — specifica 20.2.0
 
-Aggiornata: 2026-11-28T18:18:39Z. Stato: implementata nel ramo 1.72.1, da rilasciare.
+Aggiornata: 2026-12-01T09:19:17Z. Stato: implementata nel ramo 1.73.0, da rilasciare.
 
 ![Schema completo della pipeline](assets/pipeline-slop.svg)
 
@@ -82,15 +82,16 @@ La finestra offre «Stop queued requests»: dopo che l’accodamento è completo
   modificabile. Solo la conferma finale autorizza una chiamata a `images/edits`. La valutazione precedente resta visibile;
   nessuna valutazione aggiuntiva viene avviata. Il prima/dopo viene conservato fino alla decisione.
 - **Accetta:** trasferisce l’immagine intera nella libreria come nuova e conserva il solo riferimento privato `slop_source_id`
-  per contare le approvate. Chiude il lavoro e rimuove i suoi riferimenti temporanei e file mediante coda durevole. Decisione dell’owner del 2026-11-27: subito dopo l’accettazione nel passo 3, il browser prepara
+  per il confronto prima dell’approvazione e per contare le approvate. Chiude il lavoro e rimuove i suoi riferimenti temporanei e file mediante coda durevole. Decisione dell’owner del 2026-11-27: subito dopo l’accettazione nel passo 3, il browser prepara
   automaticamente la copia di gioco WebP 4:5 con trattamento, senza nuove chiamate ai modelli. L’originale intero centrato
   con bande nere è l’inquadratura iniziale. Un avviso blocca i comandi durante la preparazione. L’API di accettazione restituisce
   i metadati aggiornati, comprese le misure del riferimento del trattamento appena salvate. Non approva né pubblica.
   Se il browser si chiude o l’upload fallisce, la foto accettata resta nel passo 3 con stato/errore; al ritorno o con il normale
   aggiornamento si completa soltanto la copia mancante. Nessuna nuova accettazione, generazione o valutazione. Un errore non
   causa tentativi continui nella stessa pagina. Le copie già salvate e le scelte dell’owner sono conservate.
-- **Revisione finale e pubblicazione:** il passo 4 mostra solo le copie pronte; permette di confrontarle con l’originale,
-  modificare gratuitamente trattamento o inquadratura e approvare. Non contiene un comando per preparare la copia. L’approvazione SLOP include l’osservazione automatica
+- **Revisione finale e pubblicazione:** il passo 4 mostra solo le SLOP con copia pronta. Affianca la REAL di riferimento e la SLOP
+  intere, anche su mobile, e permette di ingrandirle con un tocco o clic. La copia di gioco è nel riquadro «Game copy (4:5)».
+  Si possono modificare gratuitamente trattamento e inquadratura prima di approvare. Non contiene un comando per preparare la copia. L’approvazione SLOP include l’osservazione automatica
   dell’originale mancante, al massimo una chiamata; un profilo valido viene riusato. La misura tecnica delle copie REAL mancanti
   è calcolata dal browser. Il riferimento del trattamento è campionato fra REAL misurate dello stesso genere di destinazione;
   senza riferimento disponibile la copia parte senza trattamento. Approvare fa uscire la SLOP dal passo 4, senza eliminarla;
@@ -98,7 +99,7 @@ La finestra offre «Stop queued requests»: dopo che l’accodamento è completo
   spunte individuali, «Select all ready SLOP», «Clear SLOP selection» e «Approve N selected SLOP». Nessuna preselezione;
   selezione parziale e conteggi si aggiornano subito senza cancellare campi ancora in modifica. Le foto senza copia restano nel passo 3, fuori dalla selezione finale.
   La scelta resta durante gli aggiornamenti, si ripulisce per foto approvate/rimosse/non più pronte e riparte vuota al reload.
-  Una sola conferma verifica che l’owner abbia controllato originali e copie dell’intero gruppo; nessuna conferma separata per
+  Una sola conferma verifica che l’owner abbia controllato i confronti e le copie dell’intero gruppo; nessuna conferma separata per
   l’osservazione automatica, al massimo una chiamata per foto non osservata. `POST /api/admin/library/bulk` usa solo gli ID scelti
   con `action=set-approved`, in richieste di massimo 500 foto. Il server ricontrolla stato e copia. Le approvate escono dal passo;
   gli esiti parziali indicano ID e motivo senza bloccare le altre. Il progresso segue solo le foto approvate o dall’esito d’invio
@@ -129,8 +130,10 @@ titolo. Non impongono marcatori visivi comuni a ogni SLOP. Decisione dell’owne
 
 Il passo 3 mostra lo stato della lavorazione e, in «English scene and parameters», i controlli selezionati per la variazione,
 le modifiche previste, le dipendenze, il genere, il formato e la scena sugli otto assi. «Intended parameters after variation»
-contiene il profilo richiesto, distinto da quello osservato sulla SLOP dopo l’approvazione. Sono visibili la candidata intera,
-il rapporto richiesto e le dimensioni ricevute, più il prima dopo una correzione. Se richiesta, la valutazione mostra giudizio,
+contiene il profilo richiesto, distinto da quello osservato sulla SLOP dopo l’approvazione. La candidata intera è affiancata alla REAL di riferimento, con il rapporto richiesto e le dimensioni ricevute.
+Entrambe si possono ingrandire. Dopo una correzione, la versione precedente si apre da «Before correction». L’API privata
+indica gli originali di riferimento dalla lavorazione al passo 3 e da `slop_source_id` al passo 4. Una sorgente assente
+o un file indisponibile sono indicati sul confronto. Se richiesta, la valutazione mostra giudizio,
 difetti, incertezze e interventi suggeriti con beneficio, rischio e istruzione locale. Nessuna valutazione è inventata in sua assenza.
 
 Per aumentare lo scostamento dalla REAL, nel passo 2 si aumentano le probabilità dei parametri che si desidera variare.
@@ -417,7 +420,7 @@ in automatico. La proposta del valutatore e la decisione dell'owner restano dist
 Le descrizioni e i parametri sono privati; la scena intermedia SLOP serve al prompt e non diventa didascalia pubblica. Nei risultati
 restano prompt e modello SLOP, crediti e fonte REAL. Restano validi regole sui contenuti, appartenenza alla galleria, ricetta comune
 WebP 4:5 e passaggi separati di approvazione/pubblicazione. Le REAL restano giocabili. Le lavorazioni e i riferimenti temporanei
-si eliminano al termine; dal 2026-11-27 resta soltanto il riferimento privato alla sorgente per il conteggio delle approvate
+si eliminano al termine; dal 2026-11-27 resta soltanto il riferimento privato alla sorgente per la revisione e il conteggio delle approvate
 (sezione 4.2). Non viene inviato al gioco né usato come riferimento del trattamento.
 
 ## 8. Evidenze e limiti dei test

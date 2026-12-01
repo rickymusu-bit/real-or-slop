@@ -7,15 +7,17 @@ import { AXES, PARAMETERS, PARAMETER_KEYS, type Profile, type PipelineSettings, 
 import { measureMissing, prepareItemCopy, type TreatableItem } from "./game-copy";
 import { editFrame } from "./crop-editor";
 import { chooseTreatment } from "./treatment-editor";
+import { openPreview } from "./image-preview";
 import { galleryPhotosPath } from "./gallery-paths";
 import { withPhotoProcessing } from "./photo-processing";
 import "./pipeline.css";
 
 interface Source { created_at: string; approved_count: number; id: string; title: string; metrics?:Metrics|null;copy?:{sha256:string|null}|null; profile: Profile | null; described: boolean }
 interface Job { format:{requested_ratio:string;actual_width:number;actual_height:number}|null; id: string; source_id: string | null; state: string; proposal: Proposal | null; evaluation: Review | null;
-  file: string | null; previous_key: string | null; error: string; snapshot: { variation?: {selected: string[];environment?:string;genre?:string;balance?:string}; operation: string } }
+  file: string | null; reference_original: string | null; previous_key: string | null; error: string; snapshot: { variation?: {selected: string[];environment?:string;genre?:string;balance?:string}; operation: string } }
 interface Image extends TreatableItem { gallery_id: string; has_slop_observation?: boolean; width: number; height: number; revision: number; status: string; file: string; original: string }
-interface State { unattributed_approved: number; stats: {real_count:number;slop_count:number;slop_total:number;unobserved:string[];rows:{key:string;real:Record<string,number>;slop:Record<string,number>}[]}; settings: PipelineSettings; sources: Source[]; jobs: Job[]; paid_calls: boolean; images: Image[] }
+interface ReviewImage extends Image { reference_original: string | null }
+interface State { unattributed_approved: number; stats: {real_count:number;slop_count:number;slop_total:number;unobserved:string[];rows:{key:string;real:Record<string,number>;slop:Record<string,number>}[]}; settings: PipelineSettings; sources: Source[]; jobs: Job[]; paid_calls: boolean; images: ReviewImage[] }
 const LABELS: Record<string,string> = { queued: "Queued on server", dispatching:"Starting on server", working: "Processing on server", proposal: "Scene awaiting confirmation", candidate: "Image awaiting review",
   review: "Evaluation available", attention: "Needs attention", failed: "Failed to start", accepting: "Accepting image" };
 const ACTIVE_PAID = new Set(["queued", "dispatching", "working"]);
@@ -23,6 +25,19 @@ const ACTIVE_PAID = new Set(["queued", "dispatching", "working"]);
 const SOURCE_SORTS = { date_desc: "Date added: newest first", date_asc: "Date added: oldest first",
   approved_asc: "Approved SLOP: fewest first", approved_desc: "Approved SLOP: most first" } as const;
 type SourceSort = keyof typeof SOURCE_SORTS;
+
+function reviewPhoto(label: string, url: string | null) {
+  return `<figure class="pipeline-review-photo">
+    ${url ? `<button type="button" data-review-photo="${label}" aria-label="Enlarge ${label}"><img src="${escape(url)}" alt="${label}" loading="lazy"></button>` : ""}
+    <div class="pipeline-review-unavailable"${url ? " hidden" : ""}>Unavailable</div>
+    <figcaption>${label}</figcaption>
+  </figure>`;
+}
+
+function reviewPair(reference: string | null, slop: string) {
+  return `<div class="pipeline-review-pair">${reviewPhoto("Reference REAL", reference)}${reviewPhoto("Generated SLOP", slop)}</div>`;
+}
+
 export async function mountPipeline(root: HTMLElement, gallery: string) {
   const api = `/api/admin/pipeline/${encodeURIComponent(gallery)}`;
   let state: State | null = null, busy = false, notice = "", selected = new Set<string>(), initialized = false, mergeKey = "genre";
@@ -196,15 +211,22 @@ export async function mountPipeline(root: HTMLElement, gallery: string) {
       <button data-action="plan" ${prepared.length && !busy && state.paid_calls ? "" : "disabled"}>Prepare ${prepared.length} ${prepared.length === 1 ? "scene" : "scenes"} from selected REAL</button></section>
       <h2>3. Scenes and images to review</h2><div class="pipeline-actions"><button data-action="generate-all" ${state.jobs.some(j => j.state==="proposal")&&!busy?"":"disabled"}>Generate all confirmed scenes</button><button data-action="evaluate-all" ${state.jobs.some(j => j.state==="candidate")&&!busy?"":"disabled"}>Evaluate all new candidates</button></div>
       ${state.jobs.map(j => `<article class="pipeline-job" data-job-card="${j.id}"><h3>${escape(j.snapshot.operation === "observe" ? "SLOP parameter observation" : state!.sources.find(s=>s.id===j.source_id)?.title || "SLOP")} · ${escape(LABELS[j.state] || j.state)}</h3>${j.error?`<p role="alert">${escape(j.error)}</p>`:""}${j.snapshot.operation === "observe" ? "<p>Reading the full SLOP original without the requested parameters.</p>" : description(j)}
-      ${j.format?`<p>Requested ratio: ${escape(j.format.requested_ratio)}. Received dimensions: ${j.format.actual_width} × ${j.format.actual_height}.</p>`:""}${j.file?`<div class="pipeline-views"><figure><img src="${escape(j.file)}" alt="Full candidate"><figcaption>Full candidate</figcaption></figure>${j.previous_key?`<figure><img src="${api}/${j.id}/file?previous=1" alt="Before correction"><figcaption>Before correction</figcaption></figure>`:""}</div>`:""}
+      ${j.format?`<p>Requested ratio: ${escape(j.format.requested_ratio)}. Received dimensions: ${j.format.actual_width} × ${j.format.actual_height}.</p>`:""}
+      ${j.file ? reviewPair(j.reference_original, j.file) : ""}
+      ${j.previous_key ? `<details><summary>Before correction</summary>${reviewPhoto("Before correction", `${api}/${j.id}/file?previous=1`)}</details>` : ""}
       ${j.evaluation?`<section><h4>Original evaluation</h4><p>${escape(j.evaluation.assessment)}</p><ul>${j.evaluation.findings.map(x=>`<li>${escape(x)}</li>`).join("")}</ul><p>Uncertainties: ${escape(j.evaluation.uncertainties.join(" · ") || "none")}</p>${j.evaluation.corrections.map((c,i)=>`<details><summary>Suggestion: ${escape(c.defect)}</summary><p>Benefit: ${escape(c.benefit)}</p><p>Risk: ${escape(c.risk)}</p><textarea data-instruction="${j.id}-${i}" rows="4" aria-label="Correction instruction">${escape(c.instruction)}</textarea><p>The mask covers the area identified by the evaluator. The API may also change pixels outside it: check the entire image after editing.</p><button data-action="edit" data-job="${j.id}" data-correction="${i}" ${["candidate","review"].includes(j.state)?"":"disabled"}>Confirm this correction (1 call)</button></details>`).join("")}</section>`:""}
       <div class="pipeline-actions">${j.state==="proposal"?`<button data-action="generate" data-job="${j.id}">Confirm generation</button>`:""}${["candidate","review"].includes(j.state)?`<button data-action="evaluate" data-job="${j.id}">Request evaluation (1 call)</button>`:""}${j.file && ["candidate","review","attention"].includes(j.state)?`<button data-action="accept" data-job="${j.id}">Accept full image</button>`:""}${!["queued","dispatching","working","accepting"].includes(j.state)?`<button data-action="close" data-job="${j.id}">Discard and close</button>`:""}</div></article>`).join("")}
       ${state.images.filter(image=>!image.copy).map(image=>`<article class="pipeline-job pipeline-pending-copy" data-pending-copy="${image.id}"><h3>Accepted SLOP · game copy pending</h3><p>The original is saved. Its 4:5 game copy is prepared automatically in this browser before final review.</p>${copyFailures.has(image.id)?`<p role="alert">${escape(copyFailures.get(image.id))}. Reopen the wizard to resume preparation.</p>`:""}<img src="${escape(image.original)}" alt="Accepted original awaiting game copy"></article>`).join("")}
-      <section class="pipeline-selection" aria-labelledby="pipeline-approval-title"><h2 id="pipeline-approval-title">4. Final review and approval</h2><p>The 4:5 game copy is prepared automatically when you accept the full image in step 3. Check the original and finished copy, adjust treatment or framing if needed, then approve. Approved SLOP leave this step and can be found and published in the <a href="${galleryPhotosPath(gallery)}">gallery</a>.</p>
+      <section class="pipeline-selection" aria-labelledby="pipeline-approval-title"><h2 id="pipeline-approval-title">4. Final review and approval</h2><p>Compare the originals and check the 4:5 game copy before approving. Publish approved SLOP from the <a href="${galleryPhotosPath(gallery)}">gallery</a>.</p>
       <div class="pipeline-actions"><label><input type="checkbox" data-images-all> Select all ready SLOP</label><button data-action="clear-image-selection">Clear SLOP selection</button></div>
       <p role="status" data-image-selection-count></p><p data-image-observation-limit></p>
       <button data-action="approve-selected" disabled>Approve selected SLOP</button>
-      ${readyImages().map(i=>`<article class="pipeline-job" data-accepted-image="${i.id}"><h3>SLOP · ${escape(i.status)}</h3><label class="pipeline-image-choice"><input type="checkbox" data-select-image="${i.id}" ${selectedImages.has(i.id) ? "checked" : ""} ${i.status === "new" && i.copy ? "" : "disabled"}> Select SLOP ${escape(i.id.slice(0,8))}</label><p data-copy-treatment>${i.treatment ? i.treatment.off ? "Photographic treatment is off." : i.treatment.settings ? "Owner-adjusted photographic treatment applied." : "Automatic photographic treatment applied." : "No matching measured REAL was available: the game copy has no automatic treatment."}</p><div class="pipeline-views"><img src="${escape(i.original)}" alt="Accepted original"><img src="${escape(i.file)}" alt="Game copy to check"></div><div class="pipeline-actions"><button data-action="frame" data-image="${i.id}">Framing</button><button data-action="treatment" data-image="${i.id}" ${i.treatment || i.generation?.slot?.target_metrics ? "" : "disabled"}>Adjust treatment</button>${i.status==="new"?`<button data-action="approve" data-image="${i.id}" ${i.copy?"":"disabled"}>Approve after checking</button>`:""}</div></article>`).join("")}</section></section>`;
+      ${readyImages().map(i=>`<article class="pipeline-job" data-accepted-image="${i.id}"><h3>SLOP · ${escape(i.status)}</h3><label class="pipeline-image-choice"><input type="checkbox" data-select-image="${i.id}" ${selectedImages.has(i.id) ? "checked" : ""} ${i.status === "new" && i.copy ? "" : "disabled"}> Select SLOP ${escape(i.id.slice(0,8))}</label>
+      ${reviewPair(i.reference_original, i.original)}
+      <details data-panel="copy-${i.id}" ${openPanels.has(`copy-${i.id}`) ? "open" : ""}><summary>Game copy (4:5)</summary>
+        ${reviewPhoto("Game copy", i.file)}
+        <p data-copy-treatment>${i.treatment ? i.treatment.off ? "Photographic treatment is off." : i.treatment.settings ? "Owner-adjusted photographic treatment applied." : "Automatic photographic treatment applied." : "No automatic photographic treatment."}</p>
+      </details><div class="pipeline-actions"><button data-action="frame" data-image="${i.id}">Framing</button><button data-action="treatment" data-image="${i.id}" ${i.treatment || i.generation?.slot?.target_metrics ? "" : "disabled"}>Adjust treatment</button>${i.status==="new"?`<button data-action="approve" data-image="${i.id}" ${i.copy?"":"disabled"}>Approve after checking</button>`:""}</div></article>`).join("")}</section></section>`;
     syncSelection(); syncImageSelection();
     root.querySelectorAll<HTMLButtonElement>("button").forEach(b => { if(busy) b.disabled=true; });
   };
@@ -247,7 +269,19 @@ export async function mountPipeline(root: HTMLElement, gallery: string) {
   root.addEventListener("change",event=>{ const input=event.target as HTMLInputElement;
     if(input.hasAttribute("data-source-sort")){if(Object.hasOwn(SOURCE_SORTS,input.value)){sourceSort=input.value as SourceSort;reorderSources();}return;}
     if(input.dataset.selectImage){if(input.checked)selectedImages.add(input.dataset.selectImage);else selectedImages.delete(input.dataset.selectImage);syncImageSelection();return;}if(input.hasAttribute("data-images-all")){selectedImages=input.checked?new Set(readyImages().map(image=>image.id)):new Set();syncImageSelection();return;}if(input.hasAttribute("data-merge-key")){mergeKey=input.value;root.querySelectorAll<HTMLElement>("[data-merge-group]").forEach(group=>{group.hidden=group.dataset.mergeGroup!==mergeKey;group.querySelectorAll<HTMLInputElement>("input").forEach(box=>{box.checked=false;});});return;}if(input.dataset.source){if(input.checked)selected.add(input.dataset.source);else selected.delete(input.dataset.source);syncSelection();return;}if(input.hasAttribute("data-all")){selected=input.checked?new Set(readySources().map(s=>s.id)):new Set();syncSelection();} });
-  root.addEventListener("click",event=>{const button=(event.target as HTMLElement).closest<HTMLButtonElement>("button[data-action]");if(!button||busy||!state)return;
+  root.addEventListener("error", event => {
+    if (!(event.target instanceof HTMLImageElement)) return;
+    const button = event.target.closest<HTMLButtonElement>("[data-review-photo]");
+    if (!button) return;
+    button.hidden = true;
+    (button.nextElementSibling as HTMLElement).hidden = false;
+  }, true);
+  root.addEventListener("click",event=>{const button=(event.target as HTMLElement).closest<HTMLButtonElement>("button[data-action], button[data-review-photo]");if(!button||busy||!state)return;
+    if (button.dataset.reviewPhoto) {
+      const { src, alt } = button.querySelector("img")!;
+      openPreview({ src, alt, title: button.dataset.reviewPhoto });
+      return;
+    }
     if(button.dataset.action==="clear-image-selection"){selectedImages.clear();syncImageSelection();return;}
     if(button.dataset.action==="clear-selection"){selected.clear();syncSelection();return;}
     const action=button.dataset.action!,job=state.jobs.find(j=>j.id===button.dataset.job), image=state.images.find(i=>i.id===button.dataset.image);
@@ -256,7 +290,7 @@ export async function mountPipeline(root: HTMLElement, gallery: string) {
       if(action==="stop"){await stopQueued();return;}
       if(action==="approve-selected") {
         const ids = readyImages().filter(image => selectedImages.has(image.id)).map(image => image.id);
-        if (!ids.length || !window.confirm(`Have you checked the originals and final 4:5 copies of all ${ids.length} selected SLOP? Approve them together?`)) return;
+        if (!ids.length || !window.confirm(`Approve ${ids.length} SLOP after reviewing the reference comparisons and 4:5 game copies?`)) return;
         const pending = [...ids], failures: { id: string; error: string }[] = [];
         let done = 0;
         const observed = await followSlopObservations(gallery, pending, async () => {
@@ -326,7 +360,7 @@ export async function mountPipeline(root: HTMLElement, gallery: string) {
       if(image){
         if(action==="frame"){await editFrame(image);return;}
         if(action==="treatment"){const result=await chooseTreatment(image);if(result)await withPhotoProcessing("Applying photographic treatment to the game copy…",()=>prepareItemCopy(image,undefined,{settings:result.settings}));return;}
-        if(action==="approve"||action==="publish") {if(!window.confirm(action==="publish"?"Publish the checked copy?":"Have you checked the original and final copy?"))return;const observed=action==="approve"?await followSlopObservations(gallery,[image.id],()=>call(`/${image.id}/approve`,{revision:image.revision},"/api/admin/library")):(await call(`/${image.id}/${action}`,{revision:image.revision},"/api/admin/library"),null);if(action==="approve")notice="SLOP approved. Find it in the gallery to publish it. "+(observed||"");return;}
+        if(action==="approve"||action==="publish") {if(!window.confirm(action==="publish"?"Publish the checked copy?":"Approve this SLOP after reviewing the originals and 4:5 game copy?"))return;const observed=action==="approve"?await followSlopObservations(gallery,[image.id],()=>call(`/${image.id}/approve`,{revision:image.revision},"/api/admin/library")):(await call(`/${image.id}/${action}`,{revision:image.revision},"/api/admin/library"),null);if(action==="approve")notice="SLOP approved. Find it in the gallery to publish it. "+(observed||"");return;}
       }
     }).then(resumeWork);
   });

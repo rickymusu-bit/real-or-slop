@@ -1,6 +1,6 @@
 # Mappa del progetto
 
-Versione 42.2.1, aggiornata il 2026-11-28T18:18:39Z. Percorsi relativi alla radice del repository; le versioni precedenti sono nella
+Versione 42.3.0, aggiornata il 2026-12-01T09:19:17Z. Percorsi relativi alla radice del repository; le versioni precedenti sono nella
 cronologia git.
 
 Questa mappa dice dove si trova ogni cosa e a che punto è il progetto: quali file sono in uso, quali specifiche sono vigenti, come si
@@ -9,7 +9,11 @@ in `CHANGELOG.md`.
 
 ## Stato
 
-- **Ramo 1.72.1:** REAL prive di descrizione visiva bloccate in approvazione singola, collettiva e nel wizard REAL;
+- **Ramo 1.73.0:** confronto affiancato degli originali REAL e SLOP nei passi 3 e 4 del wizard, con ingrandimento.
+  La copia 4:5 e la versione prima della correzione sono consultabili a richiesta. Le attribuzioni mancanti sono indicate.
+  Nessuna migrazione o chiamata aggiuntiva.
+
+- **Integrata in main la 1.72.1 (PR #194):** REAL prive di descrizione visiva bloccate in approvazione singola, collettiva e nel wizard REAL;
   pubblicazione delle vecchie approvate soggetta allo stesso requisito. Apertura della generazione SLOP con messaggio
   di caricamento immediato fino alla ricezione dei dati, invece della schermata vuota. Controllo server e indicazioni UI, test API e browser.
   `worker/library.ts`, `src/library.ts`, `src/real-wizard.ts`; schema e specifiche aggiornati. Nessuna migrazione o chiamata reale ai modelli.
@@ -176,7 +180,7 @@ nome.
 | Contenuti delle SLOP, marchio, metadati, trasparenza | `docs/contenuti-e-trasparenza.md` | 1.4.2 |
 | Copie di gioco, formati, inquadratura, misure e trattamento delle SLOP | `docs/copie-di-gioco.md` | 13.2.0 |
 | Dashboard, anteprima a pressione prolungata, wizard REAL | `docs/dashboard-admin-wizard-real.md` | 6.10.0 |
-| Protocollo SLOP adottato, parametri, valutazione e correzioni; stato del wizard | `docs/generazione-slop.md` | 20.1.1 |
+| Protocollo SLOP adottato, parametri, valutazione e correzioni; stato del wizard | `docs/generazione-slop.md` | 20.2.0 |
 | Vincoli fotografici specifici della galleria Nintendo | `docs/regole-galleria-console-nintendo.md` | 2.0.0 |
 | Foto e gallerie | `docs/database-immagini.md` | 11.5.0 |
 | Partita a livelli e classifica | `docs/gioco-a-livelli.md` | 4.0.0 |
