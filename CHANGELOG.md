@@ -1,7 +1,14 @@
 # Registro delle versioni
 
-Aggiornato: 2026-11-28T18:18:39Z. Una voce per versione dell'app, dalla più recente; le versioni dei documenti sono in `MASTER.md`.
+Aggiornato: 2026-12-01T09:19:17Z. Una voce per versione dell'app, dalla più recente; le versioni dei documenti sono in `MASTER.md`.
 I documenti citati nelle voci precedenti al riordino del 2026-11-14 sono nella cronologia git.
+
+## 1.73.0 — 2026-12-01T09:19:17Z
+
+- Affiancati gli originali REAL e SLOP nella revisione delle candidate e nell’approvazione finale, anche su mobile.
+  Le immagini si possono ingrandire. Copia di gioco e versione prima della correzione consultabili a richiesta.
+- L’API privata usa la sorgente della lavorazione o l’attribuzione salvata sulla SLOP. Se l’originale manca, il wizard
+  lo indica. Nessuna migrazione o chiamata aggiuntiva.
 
 ## 1.72.1 — 2026-11-28T18:00:05Z
 

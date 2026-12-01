@@ -121,6 +121,21 @@ with sync_playwright() as p:
             image_calls=[x for x in control() if x['path']=='/v1/images/generations'];assert len(image_calls)==2
             assert all('image' not in x['body'] and 'mask' not in x['body'] for x in image_calls)
             assert any('Unsaved reviewed scene' in x['body']['prompt'] for x in image_calls)
+            jobs=page.request.get(BASE+'/api/admin/pipeline/'+gallery).json()['jobs']
+            for job in jobs:
+                candidate=root.locator(f'[data-job-card="{job["id"]}"]')
+                reference=candidate.get_by_role('button',name='Enlarge Reference REAL')
+                generated=candidate.get_by_role('button',name='Enlarge Generated SLOP')
+                expect(reference.locator('img')).to_have_attribute('src',f'/api/admin/library/{job["source_id"]}/original')
+                expect(generated.locator('img')).to_have_attribute('src',job['file'])
+                ref_box=reference.bounding_box();slop_box=generated.bounding_box()
+                assert ref_box['x']+ref_box['width']<=slop_box['x'] and abs(ref_box['y']-slop_box['y'])<1
+            reference.click()
+            preview=page.get_by_role('dialog',name='Reference REAL')
+            expect(preview).to_be_visible()
+            expect(preview.locator('img')).to_have_js_property('complete',True)
+            assert preview.locator('img').evaluate('(img) => img.naturalWidth > 0')
+            preview.get_by_role('button',name='Close preview').click()
             root.locator('[data-action=evaluate-all]').click()
             expect(overlay).to_be_visible();expect(overlay).to_contain_text('Evaluating full images')
             expect(overlay).to_have_count(0,timeout=30000)
@@ -140,14 +155,21 @@ with sync_playwright() as p:
             card=root.locator('[data-job-card]').first;card.get_by_text('Suggestion: Small local detail.',exact=True).click();card.locator('[data-action=edit]').click();page.locator('[data-mask-confirm]').click()
             expect(overlay).to_be_visible();expect(overlay).to_contain_text('Applying confirmed local correction')
             expect(overlay).to_have_count(0,timeout=30000)
+            card.locator('summary').get_by_text('Before correction',exact=True).click()
             expect(root.get_by_alt_text('Before correction')).to_be_visible(timeout=30000)
             assert len(control())==9 and control()[-1]['path']=='/v1/images/edits'
             assert control()[-1]['body']['files']['image[]']['size']==control()[-1]['body']['files']['mask']['size']
+            accepted_reference=card.get_by_alt_text('Reference REAL').get_attribute('src')
             with page.expect_request(lambda r:'/copy?' in r.url and 'if_missing=1' in r.url and r.method=='POST'):
                 root.locator('[data-job-card]').first.locator('[data-action=accept]').click()
             expect(overlay).to_have_count(0,timeout=30000)
             accepted=root.locator('[data-accepted-image]');expect(accepted).to_have_count(1)
             accepted_id=accepted.get_attribute('data-accepted-image')
+            expect(accepted.get_by_alt_text('Reference REAL')).to_have_attribute('src',accepted_reference)
+            expect(accepted.get_by_alt_text('Generated SLOP')).to_have_attribute('src','/api/admin/library/'+accepted_id+'/original')
+            accepted.get_by_text('Game copy (4:5)',exact=True).click()
+            expect(accepted.get_by_alt_text('Game copy',exact=True)).to_be_visible()
+            accepted.screenshot(path=str(folder/(name+'-reference-comparison.png')))
             expect(root.locator('[data-approved-count]')).to_have_text(['0 approved SLOP','0 approved SLOP'])
             root.get_by_text('Gallery composition',exact=True).click()
             expect(root.get_by_role('columnheader',name='Observed in SLOP',exact=True)).to_be_visible()
@@ -171,6 +193,7 @@ with sync_playwright() as p:
             framing.locator('[data-crop=cancel]').click();expect(framing).to_have_count(0)
             expect(root.locator('[data-action=refresh]')).to_be_enabled()
             page.reload();expect(accepted).to_have_count(1)
+            expect(accepted.get_by_alt_text('Reference REAL')).to_have_attribute('src',accepted_reference)
             expect(root.locator('[data-action=refresh]')).to_be_enabled()
             preserved=call('/'+accepted_id,library=True)[1]
             assert preserved['revision']==changed['revision'] and preserved['copy']['sha256']==changed['copy']['sha256']
@@ -280,6 +303,9 @@ with sync_playwright() as p:
             page.goto(BASE+'/admin/gallerie/'+bulk_gallery+'/slop')
             expect(root.locator('[data-select-image]')).to_have_count(4)
             expect(overlay).to_have_count(0,timeout=30000)
+            legacy=root.locator('[data-accepted-image="'+bulk_ids[0]+'"]')
+            expect(legacy.locator('.pipeline-review-unavailable').first).to_be_visible()
+            expect(legacy.get_by_alt_text('Generated SLOP')).to_be_visible()
             recovered=call('/'+bulk_ids[3],library=True)[1]
             assert recovered['copy']['crop']['format']=='4:5' and recovered['status']=='new'
             assert control()==[]  # Missing copies resume for free, never by repeating acceptance or generation.
