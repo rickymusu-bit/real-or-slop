@@ -26,11 +26,11 @@ const SOURCE_SORTS = { date_desc: "Date added: newest first", date_asc: "Date ad
   approved_asc: "Approved SLOP: fewest first", approved_desc: "Approved SLOP: most first" } as const;
 type SourceSort = keyof typeof SOURCE_SORTS;
 
-function reviewPhoto(label: string, url: string | null) {
+function reviewPhoto(label: string, url: string | null, showLabel = true) {
   return `<figure class="pipeline-review-photo">
     ${url ? `<button type="button" data-review-photo="${label}" aria-label="Enlarge ${label}"><img src="${escape(url)}" alt="${label}" loading="lazy"></button>` : ""}
     <div class="pipeline-review-unavailable"${url ? " hidden" : ""}>Unavailable</div>
-    <figcaption>${label}</figcaption>
+    ${showLabel ? `<figcaption>${label}</figcaption>` : ""}
   </figure>`;
 }
 
@@ -213,7 +213,7 @@ export async function mountPipeline(root: HTMLElement, gallery: string) {
       ${state.jobs.map(j => `<article class="pipeline-job" data-job-card="${j.id}"><h3>${escape(j.snapshot.operation === "observe" ? "SLOP parameter observation" : state!.sources.find(s=>s.id===j.source_id)?.title || "SLOP")} · ${escape(LABELS[j.state] || j.state)}</h3>${j.error?`<p role="alert">${escape(j.error)}</p>`:""}${j.snapshot.operation === "observe" ? "<p>Reading the full SLOP original without the requested parameters.</p>" : description(j)}
       ${j.format?`<p>Requested ratio: ${escape(j.format.requested_ratio)}. Received dimensions: ${j.format.actual_width} × ${j.format.actual_height}.</p>`:""}
       ${j.file ? reviewPair(j.reference_original, j.file) : ""}
-      ${j.previous_key ? `<details><summary>Before correction</summary>${reviewPhoto("Before correction", `${api}/${j.id}/file?previous=1`)}</details>` : ""}
+      ${j.previous_key ? `<details><summary>Before correction</summary>${reviewPhoto("Before correction", `${api}/${j.id}/file?previous=1`, false)}</details>` : ""}
       ${j.evaluation?`<section><h4>Original evaluation</h4><p>${escape(j.evaluation.assessment)}</p><ul>${j.evaluation.findings.map(x=>`<li>${escape(x)}</li>`).join("")}</ul><p>Uncertainties: ${escape(j.evaluation.uncertainties.join(" · ") || "none")}</p>${j.evaluation.corrections.map((c,i)=>`<details><summary>Suggestion: ${escape(c.defect)}</summary><p>Benefit: ${escape(c.benefit)}</p><p>Risk: ${escape(c.risk)}</p><textarea data-instruction="${j.id}-${i}" rows="4" aria-label="Correction instruction">${escape(c.instruction)}</textarea><p>The mask covers the area identified by the evaluator. The API may also change pixels outside it: check the entire image after editing.</p><button data-action="edit" data-job="${j.id}" data-correction="${i}" ${["candidate","review"].includes(j.state)?"":"disabled"}>Confirm this correction (1 call)</button></details>`).join("")}</section>`:""}
       <div class="pipeline-actions">${j.state==="proposal"?`<button data-action="generate" data-job="${j.id}">Confirm generation</button>`:""}${["candidate","review"].includes(j.state)?`<button data-action="evaluate" data-job="${j.id}">Request evaluation (1 call)</button>`:""}${j.file && ["candidate","review","attention"].includes(j.state)?`<button data-action="accept" data-job="${j.id}">Accept full image</button>`:""}${!["queued","dispatching","working","accepting"].includes(j.state)?`<button data-action="close" data-job="${j.id}">Discard and close</button>`:""}</div></article>`).join("")}
       ${state.images.filter(image=>!image.copy).map(image=>`<article class="pipeline-job pipeline-pending-copy" data-pending-copy="${image.id}"><h3>Accepted SLOP · game copy pending</h3><p>The original is saved. Its 4:5 game copy is prepared automatically in this browser before final review.</p>${copyFailures.has(image.id)?`<p role="alert">${escape(copyFailures.get(image.id))}. Reopen the wizard to resume preparation.</p>`:""}<img src="${escape(image.original)}" alt="Accepted original awaiting game copy"></article>`).join("")}
@@ -224,7 +224,7 @@ export async function mountPipeline(root: HTMLElement, gallery: string) {
       ${readyImages().map(i=>`<article class="pipeline-job" data-accepted-image="${i.id}"><h3>SLOP · ${escape(i.status)}</h3><label class="pipeline-image-choice"><input type="checkbox" data-select-image="${i.id}" ${selectedImages.has(i.id) ? "checked" : ""} ${i.status === "new" && i.copy ? "" : "disabled"}> Select SLOP ${escape(i.id.slice(0,8))}</label>
       ${reviewPair(i.reference_original, i.original)}
       <details data-panel="copy-${i.id}" ${openPanels.has(`copy-${i.id}`) ? "open" : ""}><summary>Game copy (4:5)</summary>
-        ${reviewPhoto("Game copy", i.file)}
+        ${reviewPhoto("Game copy", i.file, false)}
         <p data-copy-treatment>${i.treatment ? i.treatment.off ? "Photographic treatment is off." : i.treatment.settings ? "Owner-adjusted photographic treatment applied." : "Automatic photographic treatment applied." : "No automatic photographic treatment."}</p>
       </details><div class="pipeline-actions"><button data-action="frame" data-image="${i.id}">Framing</button><button data-action="treatment" data-image="${i.id}" ${i.treatment || i.generation?.slot?.target_metrics ? "" : "disabled"}>Adjust treatment</button>${i.status==="new"?`<button data-action="approve" data-image="${i.id}" ${i.copy?"":"disabled"}>Approve after checking</button>`:""}</div></article>`).join("")}</section></section>`;
     syncSelection(); syncImageSelection();
